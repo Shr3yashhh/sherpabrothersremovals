@@ -1,0 +1,87 @@
+# For more information: https://laravel.com/docs/
+version: '3'
+services:
+    tkm-bygg:
+        build:
+            context: /home/deployer/tkm
+            dockerfile: /home/deployer/tkm/docker/Dockerfile-dev
+        image: tkm-8.2/app:${IMAGE_NAME}
+        extra_hosts:
+            - 'host.docker.internal:host-gateway'
+        ports:
+            - '${VITE_PORT:-5173}:${VITE_PORT:-5173}'
+            - 8000:8000
+        expose:
+          - "5173"
+        volumes:
+            # - '.:/var/www'
+            - 'tkm-storage:/var/www/html/storage/app/public'
+        networks:
+            - tkm
+        depends_on:
+            - mysql
+            - redis
+        environment:
+          APP_URL: https://dev-tkm.onkepler.cloud
+    mysql:
+        image: 'mysql/mysql-server:8.0'
+        ports:
+            - 3306:3306
+        environment:
+            MYSQL_ROOT_PASSWORD: '${DB_PASSWORD}'
+            MYSQL_ROOT_HOST: "%"
+            MYSQL_DATABASE: '${DB_DATABASE}'
+            MYSQL_USER: '${DB_USERNAME}'
+            MYSQL_PASSWORD: '${DB_PASSWORD}'
+            MYSQL_ALLOW_EMPTY_PASSWORD: 2
+        volumes:
+            - 'tkm-mysql:/var/lib/mysql'
+        networks:
+            - tkm
+        healthcheck:
+            test: ["CMD", "mysqladmin", "ping", "-p${DB_PASSWORD}"]
+            retries: 3
+            timeout: 5s
+    redis:
+        image: 'redis:6.2-alpine'
+        restart: always
+        ports:
+            - 6379:6379
+        command: redis-server --save 20 1 --loglevel warning
+        volumes:
+            - 'tkm-redis:/data'
+        networks:
+            - tkm
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            retries: 3
+            timeout: 5s
+    mailhog:
+        image: 'mailhog/mailhog:latest'
+        ports:
+            - 1025:1025
+            - 8025:8025
+        networks:
+            - tkm
+    phpmyadmin:
+        image: 'phpmyadmin:latest'
+        ports:
+          - 8081:80
+        environment:
+          MYSQL_ROOT_PASSWORD: '${DB_PASSWORD}'
+        links:
+          - "mysql:db"
+        depends_on:
+          - mysql
+        networks:
+          - tkm
+networks:
+    tkm:
+        driver: bridge
+volumes:
+    tkm-storage:
+        driver: local
+    tkm-mysql:
+        driver: local
+    tkm-redis:
+        driver: local

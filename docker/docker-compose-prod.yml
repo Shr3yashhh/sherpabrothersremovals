@@ -1,0 +1,30 @@
+# For more information: https://laravel.com/docs/
+version: '3'
+services:
+    tkm-bygg:
+        build:
+            context: /home/deployer/tkm
+            dockerfile: /home/deployer/tkm/docker/Dockerfile-prod
+        image: tkm-8.2/app:${IMAGE_NAME}
+        extra_hosts:
+            - 'host.docker.internal:host-gateway'
+        ports:
+            - '${VITE_PORT:-5173}:${VITE_PORT:-5173}'
+            - 8000:8000
+        expose:
+          - "5173"
+        volumes:
+            # - '.:/var/www'
+            - 'tkm-storage:/var/www/html/storage/app/public'
+        networks:
+            - tkm
+        environment:
+          APP_URL: https://dev-tkm.onkepler.cloud
+
+networks:
+    tkm:
+        driver: bridge
+volumes:
+    tkm-storage:
+        driver: local
+

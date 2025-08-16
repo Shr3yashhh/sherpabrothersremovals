@@ -1,0 +1,30 @@
+
+FROM registry.hdlgroup.tech/hdl-baseimages/tkm_82:v1.0
+
+LABEL maintainer="RawBen"
+
+WORKDIR /var/www/html/
+COPY . .
+
+COPY .env.dev .env
+ENV COMPOSER_ALLOW_SUPERUSER=1
+RUN composer config http-basic.satis.ralphjsmit.com "pierre@hbgdesignlab.se" "d326e97a-4bc5-4d4c-91ce-be3dd23b213e"
+RUN composer update --no-dev && \
+    ln -s /var/www/html/storage/app/public /var/www/html/public/storage && \
+    npm install --save-dev chokidar && \
+    chown -R www-data:www-data /var/www/html && \
+    chown -R www-data:www-data /var/www/html/storage/logs/ && \
+    chown -R www-data:www-data /var/www/html/storage/app/public
+RUN chmod -R 775 /var/www/html \
+    && chown root:root /var/www/html/docker/entrypoint.sh
+
+COPY docker/php.ini /etc/php/8.2/cli/conf.d/99-tkm.ini
+
+RUN npm install -g vite && \
+    vite build
+    
+COPY docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
+
+EXPOSE 8000
+ENTRYPOINT ["/var/www/html/docker/entrypoint.sh"]
+# CMD /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf
